@@ -31,9 +31,10 @@ gem "minima", "~> 2.0"
 # check rejects the K&R-style `main()` it uses under -Werror). Bumping also
 # fixes a separate problem: 3.19.x itself caps at Ruby < 4.0, so it refuses
 # to install outright on Ruby 4.0+. 5.x lifts both the nokogiri pin (now
-# ~> 1.13+, precompiled binary, no compile needed) and the Ruby cap (now
-# < 5.0), at the cost of a rewritten CLI — see script/cibuild for the
-# updated flag names.
+# ~> 1.13+, which has precompiled platform gems available — see the
+# `bundle lock --add-platform` note below for actually getting one) and the
+# Ruby cap (now < 5.0), at the cost of a rewritten CLI — see script/cibuild
+# for the updated flag names.
 gem "html-proofer", "~> 5.0"
 
 # The old ffi resolved via ethon's loose constraint (>= 1.3.0) has a native
@@ -51,7 +52,11 @@ group :jekyll_plugins do
    gem "jekyll-feed", "~> 0.6"
    gem "jekyll-json-feed"
    gem "jekyll-sitemap"
-   gem "jekyll-last-modified-at"
+   # 1.0.1 (the version this previously resolved to) depends on posix-spawn,
+   # whose C extension doesn't compile on Ruby 4.0 (rb_hash_foreach's callback
+   # signature became stricter about function pointer types). 1.3.2 dropped
+   # the posix-spawn dependency entirely.
+   gem "jekyll-last-modified-at", "~> 1.3"
    gem "jekyll-paginate"
 end
 

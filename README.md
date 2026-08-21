@@ -78,21 +78,36 @@ with a comment above each explaining the reasoning:
   gem and fails to compile on modern GCC (mkmf's compiler sanity check
   rejects the K&R-style `main()` it uses under `-Werror`); separately, every
   3.19.x release itself caps at Ruby < 4.0 and refuses to install at all on
-  Ruby 4.0+. 5.x lifts both the nokogiri pin (now `~> 1.13+`, precompiled
-  binary, no compile needed) and the Ruby cap, at the cost of a rewritten
-  CLI: `script/cibuild`'s flags were renamed accordingly (`--url-ignore` →
-  `--ignore-urls`, `--alt-ignore '/.*/'` → `--ignore-missing-alt`,
-  `--http-status-ignore` → `--ignore-status-codes`).
+  Ruby 4.0+. 5.x lifts both the nokogiri pin (now `~> 1.13+`) and the Ruby
+  cap, at the cost of a rewritten CLI: `script/cibuild`'s flags were renamed
+  accordingly (`--url-ignore` → `--ignore-urls`, `--alt-ignore '/.*/'` →
+  `--ignore-missing-alt`, `--http-status-ignore` → `--ignore-status-codes`).
 - **`ffi`** bumped to `>= 1.15` — the old `ffi` resolved via `ethon`'s loose
   constraint has a native extension built against a removed Ruby C API
   symbol (`rb_safe_level`), crashing html-proofer's external link checker
   with a symbol lookup error.
+- **`jekyll-last-modified-at`** bumped to `~> 1.3` (from unpinned, which
+  resolved to 1.0.1) — 1.0.1 depends on `posix-spawn`, whose C extension
+  doesn't compile on Ruby 4.0 (a callback it passes to `rb_hash_foreach`
+  has a stricter function-pointer type than Ruby 4.0 accepts). 1.3.2
+  dropped the `posix-spawn` dependency entirely.
 - **`Gemfile.lock`**'s `BUNDLED WITH` pin — `1.17.1` made Bundler
   auto-install and switch to that version, which calls the long-removed
   `String#untaint` and crashes on Ruby 3.2+. Bumped to `2.6.9`.
+- **`Gemfile.lock`**'s `PLATFORMS` list — bundler only recorded the generic
+  `ruby` platform, so gems with native extensions (nokogiri in particular)
+  got built from source on every machine instead of using a precompiled
+  binary, even when one was available. That's slow at best; at worst it
+  fails outright, as it did compiling nokogiri's bundled libxml2 against a
+  mismatched-architecture `liblzma` on Apple Silicon. Added explicit
+  platforms (`bundle lock --add-platform x86_64-linux aarch64-linux
+  x86_64-darwin arm64-darwin`) so `bundle install` fetches a precompiled
+  binary instead. If you're on a platform not in that list and hit a
+  similar native-extension failure, add yours the same way.
 
 If you hit a new crash after a Ruby upgrade, it's most likely the same
 pattern: either another stdlib gem Ruby has unbundled (add it to the Gemfile
-next to the existing ones) or another gem whose pinned version predates
-precompiled binaries / modern Ruby's C API (bump it next to the existing
-fixes).
+next to the existing ones), a gem whose pinned version predates precompiled
+binaries / modern Ruby's C API (bump it next to the existing fixes), or a
+missing platform in `Gemfile.lock` forcing a source build (add it with
+`bundle lock --add-platform`).
