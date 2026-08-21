@@ -95,15 +95,13 @@ with a comment above each explaining the reasoning:
   auto-install and switch to that version, which calls the long-removed
   `String#untaint` and crashes on Ruby 3.2+. Bumped to `2.6.9`.
 - **`Gemfile.lock`**'s `PLATFORMS` list — bundler only recorded the generic
-  `ruby` platform, so gems with native extensions (nokogiri in particular)
-  got built from source on every machine instead of using a precompiled
-  binary, even when one was available. That's slow at best; at worst it
-  fails outright, as it did compiling nokogiri's bundled libxml2 against a
-  mismatched-architecture `liblzma` on Apple Silicon. Added explicit
-  platforms (`bundle lock --add-platform x86_64-linux aarch64-linux
-  x86_64-darwin arm64-darwin`) so `bundle install` fetches a precompiled
-  binary instead. If you're on a platform not in that list and hit a
-  similar native-extension failure, add yours the same way.
+  `ruby` platform, so gems with native extensions got built from source on
+  every machine instead of using a precompiled binary, even when one was
+  available. Added explicit platforms (`bundle lock --add-platform
+  x86_64-linux aarch64-linux x86_64-darwin arm64-darwin`) so `bundle
+  install` fetches one instead. If you're on a platform not in that list
+  and hit a similar native-extension failure, add yours the same way
+  (`bundle lock --add-platform $(ruby -e 'puts Gem::Platform.local')`).
 
 If you hit a new crash after a Ruby upgrade, it's most likely the same
 pattern: either another stdlib gem Ruby has unbundled (add it to the Gemfile
@@ -111,3 +109,27 @@ next to the existing ones), a gem whose pinned version predates precompiled
 binaries / modern Ruby's C API (bump it next to the existing fixes), or a
 missing platform in `Gemfile.lock` forcing a source build (add it with
 `bundle lock --add-platform`).
+
+### Nokogiri failing to compile on Apple Silicon
+
+Even with the platform fixed above, we saw a case (Ruby 4.0.6, bundler
+2.6.9) where bundler still built nokogiri from source instead of using the
+precompiled `arm64-darwin` binary already in the lockfile — the cause
+wasn't narrowed down further. If that happens to you and the build fails
+linking `liblzma` ("found architecture x86_64, required architecture
+arm64"), it means there's a stray Intel Homebrew install under `/usr/local`
+(left over from before migrating to Apple Silicon) shadowing the correct
+arm64 library. The fix is to skip building nokogiri's vendored libxml2
+altogether and link against Homebrew's own (arm64-correct) system library:
+
+```sh
+brew install libxml2 libxslt
+bundle config set build.nokogiri --use-system-libraries
+bundle install
+```
+
+That's a local `bundle config` (stored in the gitignored `.bundle/config`),
+not something this repo forces on everyone — the precompiled-binary path
+above works fine without it on machines without that stray Intel install.
+Worth cleaning up the leftover `/usr/local` Homebrew separately, since it'll
+cause the same class of failure in other projects too.
