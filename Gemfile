@@ -19,6 +19,11 @@ gem "rexml"
 # jekyll's front matter parser) requires it implicitly.
 gem "base64"
 
+# cgi was removed from Ruby's default gems in 3.5; rouge (kramdown's syntax
+# highlighter, via jekyll) calls CGI.parse without requiring it itself,
+# assuming it's already loaded.
+gem "cgi"
+
 # Ruby 3.1 bundles Psych 4, which changed YAML.load to be safe by default
 # and altered its positional-argument handling. safe_yaml (via jekyll's
 # front matter parser) calls the old Psych 3 signature, crashing every
