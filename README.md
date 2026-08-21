@@ -4,7 +4,7 @@ Source for [blog.pigonahill.com](https://blog.pigonahill.com) — a static blog 
 
 ## Prerequisites
 
-- **Ruby** — a version manager like [rbenv](https://github.com/rbenv/rbenv) or [rvm](https://rvm.io) is recommended. `.ruby-version` pins 3.1.6, but the Gemfile compatibility shims described below have been verified as far forward as Ruby 3.3, so a newer system Ruby (e.g. Homebrew's) works fine too
+- **Ruby** — a version manager like [rbenv](https://github.com/rbenv/rbenv) or [rvm](https://rvm.io) is recommended. `.ruby-version` pins 3.1.6, but the Gemfile compatibility shims described below target Ruby 3.1 through 4.0+, so a newer system Ruby (e.g. Homebrew's) works fine too
 - **Bundler** — `gem install bundler`
 - **A UTF-8 locale** — Ruby reads files using the system locale; without one set, front matter and post content containing non-ASCII characters (curly quotes, em dashes, etc.) will crash the build. Most systems have one by default; if not, `export LANG=en_US.UTF-8` (or `C.utf8` where that's the only option installed)
 
@@ -33,7 +33,7 @@ Output goes to the `_site` directory.
 ## Tests
 
 ```sh
-bundle exec htmlproofer ./_site --url-ignore '/#fn:*/' --alt-ignore '/.*/' --http-status-ignore '404'
+bundle exec htmlproofer ./_site --ignore-urls '/#fn:*/' --ignore-missing-alt --ignore-status-codes '404'
 ```
 
 Or run the same steps `script/cibuild` uses in CI:
@@ -73,13 +73,16 @@ with a comment above each explaining the reasoning:
   call sites pass an options hash as a second positional argument, which
   Ruby 3's keyword-argument separation no longer accepts; 3.10 (the last 3.x
   release) fixed these upstream without the breaking API changes 4.x brings.
-- **`html-proofer`** bumped to `~> 3.19` (from unpinned, which resolved to
+- **`html-proofer`** bumped to `~> 5.0` (from unpinned, which resolved to
   3.9.2) — 3.9.2 pins `nokogiri ~> 1.8.1`, which has no precompiled platform
   gem and fails to compile on modern GCC (mkmf's compiler sanity check
-  rejects the K&R-style `main()` it uses under `-Werror`). 3.19.4 loosens
-  that pin to `nokogiri ~> 1.13+`, which ships a precompiled binary and
-  sidesteps the compile. Pinned to the 3.x line rather than jumping to 5.x,
-  since 4.0 rewrote the CLI and dropped the flags `script/cibuild` uses.
+  rejects the K&R-style `main()` it uses under `-Werror`); separately, every
+  3.19.x release itself caps at Ruby < 4.0 and refuses to install at all on
+  Ruby 4.0+. 5.x lifts both the nokogiri pin (now `~> 1.13+`, precompiled
+  binary, no compile needed) and the Ruby cap, at the cost of a rewritten
+  CLI: `script/cibuild`'s flags were renamed accordingly (`--url-ignore` →
+  `--ignore-urls`, `--alt-ignore '/.*/'` → `--ignore-missing-alt`,
+  `--http-status-ignore` → `--ignore-status-codes`).
 - **`ffi`** bumped to `>= 1.15` — the old `ffi` resolved via `ethon`'s loose
   constraint has a native extension built against a removed Ruby C API
   symbol (`rb_safe_level`), crashing html-proofer's external link checker

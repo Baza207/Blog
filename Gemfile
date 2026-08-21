@@ -28,12 +28,13 @@ gem "minima", "~> 2.0"
 # html-proofer 3.9.2 (the version this previously resolved to) pins
 # nokogiri ~> 1.8.1, which has no precompiled platform gem and fails to
 # compile its native extension on modern GCC (mkmf's own compiler sanity
-# check rejects the K&R-style `main()` it uses under -Werror). 3.19.4 loosens
-# that pin to nokogiri ~> 1.13+, which ships a precompiled binary gem and
-# sidesteps the compile entirely. Pinned to the 3.x line (rather than 5.x)
-# since 4.0 rewrote the CLI and dropped the flags script/cibuild uses
-# (--url-ignore, --alt-ignore, --http-status-ignore).
-gem "html-proofer", "~> 3.19"
+# check rejects the K&R-style `main()` it uses under -Werror). Bumping also
+# fixes a separate problem: 3.19.x itself caps at Ruby < 4.0, so it refuses
+# to install outright on Ruby 4.0+. 5.x lifts both the nokogiri pin (now
+# ~> 1.13+, precompiled binary, no compile needed) and the Ruby cap (now
+# < 5.0), at the cost of a rewritten CLI — see script/cibuild for the
+# updated flag names.
+gem "html-proofer", "~> 5.0"
 
 # The old ffi resolved via ethon's loose constraint (>= 1.3.0) has a native
 # extension built against a Ruby C API symbol (rb_safe_level) that no longer
