@@ -11,6 +11,7 @@ GEM
       io-event (~> 1.9)
       metrics (~> 0.12)
       traces (~> 0.15)
+    base64 (0.3.0)
     benchmark (0.5.0)
     bigdecimal (3.3.1)
     colorator (1.1.0)
@@ -89,12 +90,8 @@ GEM
     logger (1.7.0)
     mercenary (0.3.6)
     metrics (0.12.2)
-    mini_portile2 (2.8.9)
     minima (2.1.1)
       jekyll (~> 3.3)
-    nokogiri (1.18.10)
-      mini_portile2 (~> 2.8.2)
-      racc (~> 1.4)
     nokogiri (1.18.10-aarch64-linux-gnu)
       racc (~> 1.4)
     nokogiri (1.18.10-arm64-darwin)
@@ -137,11 +134,11 @@ GEM
 PLATFORMS
   aarch64-linux
   arm64-darwin
-  ruby
   x86_64-darwin
   x86_64-linux
 
 DEPENDENCIES
+  base64
   ffi (>= 1.15)
   html-proofer (~> 5.0)
   jekyll (~> 3.10)

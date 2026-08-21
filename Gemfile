@@ -15,6 +15,10 @@ gem "jekyll", "~> 3.10"
 # jekyll) requires it implicitly for its HTML parser.
 gem "rexml"
 
+# base64 was removed from Ruby's default gems in 3.4; safe_yaml (via
+# jekyll's front matter parser) requires it implicitly.
+gem "base64"
+
 # Ruby 3.1 bundles Psych 4, which changed YAML.load to be safe by default
 # and altered its positional-argument handling. safe_yaml (via jekyll's
 # front matter parser) calls the old Psych 3 signature, crashing every
