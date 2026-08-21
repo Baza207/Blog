@@ -9,11 +9,37 @@ ruby RUBY_VERSION
 #
 # This will help ensure the proper Jekyll version is running.
 # Happy Jekylling!
-gem "jekyll", "3.4.3"
+gem "jekyll", "~> 3.10"
+
+# rexml was removed from Ruby's default gems in 3.0; kramdown (pulled in by
+# jekyll) requires it implicitly for its HTML parser.
+gem "rexml"
+
+# Ruby 3.1 bundles Psych 4, which changed YAML.load to be safe by default
+# and altered its positional-argument handling. safe_yaml (via jekyll's
+# front matter parser) calls the old Psych 3 signature, crashing every
+# file read with "no implicit conversion of Hash into Integer". Pin back
+# to the Psych 3.x line jekyll 3.4.3 was written against.
+gem "psych", "~> 3.3"
 
 # This is the default theme for new Jekyll sites. You may change this to anything you like.
 gem "minima", "~> 2.0"
-gem "html-proofer"
+
+# html-proofer 3.9.2 (the version this previously resolved to) pins
+# nokogiri ~> 1.8.1, which has no precompiled platform gem and fails to
+# compile its native extension on modern GCC (mkmf's own compiler sanity
+# check rejects the K&R-style `main()` it uses under -Werror). 3.19.4 loosens
+# that pin to nokogiri ~> 1.13+, which ships a precompiled binary gem and
+# sidesteps the compile entirely. Pinned to the 3.x line (rather than 5.x)
+# since 4.0 rewrote the CLI and dropped the flags script/cibuild uses
+# (--url-ignore, --alt-ignore, --http-status-ignore).
+gem "html-proofer", "~> 3.19"
+
+# The old ffi resolved via ethon's loose constraint (>= 1.3.0) has a native
+# extension built against a Ruby C API symbol (rb_safe_level) that no longer
+# exists, crashing html-proofer's external link checker with a symbol
+# lookup error.
+gem "ffi", ">= 1.15"
 
 # If you want to use GitHub Pages, remove the "gem "jekyll"" above and
 # uncomment the line below. To upgrade, run `bundle update github-pages`.

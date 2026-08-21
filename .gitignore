@@ -1,3 +1,9 @@
 _site
 .sass-cache
 .jekyll-metadata
+
+# Ignore bundler config
+/.bundle
+
+# Ignore installed gems
+/vendor/bundle
